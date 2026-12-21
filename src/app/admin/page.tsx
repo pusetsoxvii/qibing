@@ -5,7 +5,7 @@ import { Alert, Card, EmptyState } from "@/components/ui";
 
 interface Summary {
   lists_created: number; lists_closed: number; drafts_open: number;
-  adult_passengers: number; children: number; total_paid_cents: number;
+  adult_passengers: number; children: number; total_paid_cents: string;
 }
 
 export default async function DashboardPage() {
@@ -17,7 +17,10 @@ export default async function DashboardPage() {
   ]);
   const s = (Array.isArray(summaryRows) ? summaryRows[0] : summaryRows) as Summary | undefined;
   const n = (v: number | undefined) => Number(v ?? 0);
-  const avg = n(s?.adult_passengers) > 0 ? Math.round(n(s?.total_paid_cents) / n(s?.adult_passengers)) : 0;
+  const adultCount = n(s?.adult_passengers);
+  const avg = adultCount > 0
+    ? (BigInt(s?.total_paid_cents ?? "0") + BigInt(adultCount) / 2n) / BigInt(adultCount)
+    : 0n;
 
   const cards = [
     { label: "Lists created", value: String(n(s?.lists_created)) },
@@ -25,7 +28,7 @@ export default async function DashboardPage() {
     { label: "Drafts still open (all days)", value: String(n(s?.drafts_open)) },
     { label: "Adult passengers", value: String(n(s?.adult_passengers)) },
     { label: "Children", value: String(n(s?.children)) },
-    { label: "Total paid", value: formatRand(n(s?.total_paid_cents)) },
+    { label: "Total paid", value: formatRand(s?.total_paid_cents ?? "0") },
     { label: "Average paid per adult", value: formatRand(avg) },
   ];
 

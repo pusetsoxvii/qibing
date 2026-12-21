@@ -9,7 +9,7 @@ interface TripRow {
   id: string; trip_date: string; status: "draft" | "closed"; marshal_name: string; driver_id: string | null;
   vehicles: { registration_no: string } | null;
   routes: { name: string } | null;
-  trip_passengers: { is_child: boolean; paid_cents: number }[];
+  trip_passengers: { is_child: boolean; paid_cents: string }[];
 }
 
 export default async function TodaysListsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
@@ -23,7 +23,7 @@ export default async function TodaysListsPage({ searchParams }: { searchParams: 
     supabase.from("association_settings").select("child_limit").maybeSingle(),
     supabase
       .from("trips")
-      .select("id, trip_date, status, marshal_name, driver_id, vehicles(registration_no), routes(name), trip_passengers(is_child, paid_cents)")
+      .select("id, trip_date, status, marshal_name, driver_id, vehicles(registration_no), routes(name), trip_passengers(is_child, paid_cents:paid_cents::text)")
       .or(`trip_date.eq.${today},status.eq.draft`)
       .order("trip_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -37,7 +37,7 @@ export default async function TodaysListsPage({ searchParams }: { searchParams: 
   const renderTrip = (tr: TripRow) => {
     const adults = tr.trip_passengers.filter((p) => !p.is_child).length;
     const kids = tr.trip_passengers.filter((p) => p.is_child).length;
-    const paid = tr.trip_passengers.reduce((s, p) => s + p.paid_cents, 0);
+    const paid = tr.trip_passengers.reduce((s, p) => s + BigInt(p.paid_cents), 0n);
     return (
       <Card key={tr.id} className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">

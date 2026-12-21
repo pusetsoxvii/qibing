@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { reopenSchema } from "@/lib/schemas";
+import { closeTripSchema, reopenSchema } from "@/lib/schemas";
 import { badRequest, dbErrorResponse } from "@/lib/list-errors";
 
 /** Close a list (marshal or office) or reopen a closed one (office only, with a reason). */
@@ -13,7 +13,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
 
   if (body.action === "close") {
-    const { error } = await supabase.rpc("close_trip", { p_trip_id: id });
+    const parsed = closeTripSchema.safeParse(body);
+    if (!parsed.success) return badRequest(parsed.error.issues);
+    const { error } = await supabase.rpc("close_trip", {
+      p_trip_id: id,
+      p_departure_time: parsed.data.departure_time,
+    });
     if (error) return dbErrorResponse(error, "The list could not be closed.");
     return NextResponse.json({ ok: true });
   }

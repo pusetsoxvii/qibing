@@ -10,7 +10,7 @@ import { DriverSetter } from "./driver-setter";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface TripRow {
-  id: string; trip_date: string; status: "draft" | "closed"; marshal_name: string;
+  id: string; trip_date: string; status: "draft" | "closed"; departure_time: string | null; marshal_name: string;
   vehicles: { registration_no: string; owner_title: string; owner_name: string } | null;
   driver_id: string | null;
   routes: { name: string } | null;
@@ -25,7 +25,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   const [{ data: trip }, { data: settings }] = await Promise.all([
     supabase
       .from("trips")
-      .select("id, trip_date, status, marshal_name, vehicles(registration_no, owner_title, owner_name), driver_id, routes(name), trip_passengers(id, full_name, from_address, destination_address, next_of_kin_no, paid_cents, is_child, seat_order)")
+      .select("id, trip_date, status, departure_time, marshal_name, vehicles(registration_no, owner_title, owner_name), driver_id, routes(name), trip_passengers(id, full_name, from_address, destination_address, next_of_kin_no, paid_cents:paid_cents::text, is_child, seat_order)")
       .eq("id", id)
       .maybeSingle<TripRow>(),
     supabase.from("association_settings").select("child_limit").maybeSingle(),
@@ -52,6 +52,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
         </div>
         <p className="text-gray-700">{trip.routes?.name} · {formatDate(trip.trip_date)}</p>
         <p className="text-gray-700">Owner {owner} · Driver {driverName ?? "not set yet"} · Marshal {trip.marshal_name}</p>
+        {trip.departure_time && <p className="text-gray-700">Departure time {trip.departure_time.slice(0, 5)}</p>}
       </div>
       {needsDriver && (
         <DriverSetter tripId={trip.id} drivers={(drivers ?? []).map((d) => ({ id: d.id, label: `${d.full_name} (${d.id_or_licence_no})` }))} />
@@ -63,6 +64,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
         isAdmin={profile.role === "admin"}
         passengers={passengers}
         childLimit={settings?.child_limit ?? 3}
+        departureTime={trip.departure_time}
       />
     </div>
   );

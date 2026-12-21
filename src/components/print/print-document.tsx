@@ -90,7 +90,10 @@ function ListPage({ list, adults, sheet, pageNo }: {
         <div className="qb-flow">
           <div className="qb-title-line">
             <div className="qb-title">PASSENGERS LIST</div>
-            <div className="qb-date">Date: {trip ? formatDate(trip.trip_date) : blank("18mm")}</div>
+            <div className="qb-meta">
+              <span>Date: {trip ? formatDate(trip.trip_date) : blank("18mm")}</span>
+              <span>Departure: {trip?.departure_time ?? blank("13mm")}</span>
+            </div>
           </div>
           <div className="qb-contact">Contact {s.chairperson_line} and {s.secretary_line}</div>
           <div className="qb-info">

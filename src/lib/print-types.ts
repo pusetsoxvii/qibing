@@ -18,12 +18,13 @@ export interface PrintPassenger {
   from_address: string;
   destination_address: string;
   next_of_kin_no: string;
-  paid_cents: number;
+  paid_cents: string | number;
 }
 
 export interface PrintTrip {
   id: string;
   trip_date: string;
+  departure_time?: string | null;
   owner_title: "Mr" | "Mrs" | "Ms" | "none";
   owner_name: string;
   registration_no: string;

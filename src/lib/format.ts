@@ -24,9 +24,12 @@ export function formatDateTime(value: string | Date): string {
 
 const randFormatter = new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Integer cents → "R1 500.00" */
-export function formatRand(cents: number): string {
-  return `R${randFormatter.format(cents / 100).replace(/ /g, " ").replace(",", ".")}`;
+/** Integer cents → "R1 500.00", without losing precision for large amounts. */
+export function formatRand(cents: string | number | bigint): string {
+  const amount = BigInt(cents);
+  const wholeRand = amount / 100n;
+  const remainder = String(amount % 100n).padStart(2, "0");
+  return `R${randFormatter.format(wholeRand).replace(/ /g, " ").replace(",", ".")}.${remainder}`;
 }
 
 /**

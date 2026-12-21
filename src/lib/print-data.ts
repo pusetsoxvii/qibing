@@ -41,6 +41,7 @@ interface TripRow {
   id: string;
   trip_date: string;
   status: "draft" | "closed";
+  departure_time: string | null;
   marshal_name: string;
   print_snapshot: Snapshot | null;
   vehicles: { registration_no: string; owner_title: PrintTrip["owner_title"]; owner_name: string } | null;
@@ -55,7 +56,7 @@ export async function loadTrips(ids: string[]): Promise<PrintList[]> {
   const { data, error } = await supabase
     .from("trips")
     .select(
-      "id, trip_date, status, marshal_name, print_snapshot, vehicles(registration_no, owner_title, owner_name), driver_id, routes(name), trip_passengers(full_name, from_address, destination_address, next_of_kin_no, paid_cents, is_child, seat_order)",
+      "id, trip_date, status, departure_time, marshal_name, print_snapshot, vehicles(registration_no, owner_title, owner_name), driver_id, routes(name), trip_passengers(full_name, from_address, destination_address, next_of_kin_no, paid_cents:paid_cents::text, is_child, seat_order)",
     )
     .in("id", ids)
     .returns<TripRow[]>();
@@ -96,6 +97,7 @@ export async function loadTrips(ids: string[]): Promise<PrintList[]> {
       trip: {
         id: row.id,
         trip_date: row.trip_date,
+        departure_time: row.departure_time?.slice(0, 5) ?? null,
         owner_title: row.vehicles?.owner_title ?? "none",
         owner_name: row.vehicles?.owner_name ?? "",
         registration_no: row.vehicles?.registration_no ?? "",

@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { formatPhone, formatRand } from "@/lib/format";
-import { tripPassengerSchema, type TripPassengerInput } from "@/lib/schemas";
+import { closeTripSchema, tripPassengerSchema, type TripPassengerInput } from "@/lib/schemas";
 import { Alert, Button, Card, EmptyState, Field, LinkButton } from "@/components/ui";
 
 export interface ListPassenger {
   id: string; full_name: string; from_address: string; destination_address: string;
-  next_of_kin_no: string; paid_cents: number; is_child: boolean; seat_order: number;
+  next_of_kin_no: string; paid_cents: string; is_child: boolean; seat_order: number;
 }
 
 interface Suggestion {
@@ -45,8 +45,9 @@ async function send(url: string, init: RequestInit): Promise<string | null> {
   }
 }
 
-export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, childLimit }: {
+export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, childLimit, departureTime }: {
   tripId: string; closed: boolean; hasDriver: boolean; isAdmin: boolean; passengers: ListPassenger[]; childLimit: number;
+  departureTime: string | null;
 }) {
   const router = useRouter();
   const adults = passengers.filter((p) => !p.is_child);
@@ -59,6 +60,8 @@ export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, chi
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [reason, setReason] = useState("");
+  const [departureTimeInput, setDepartureTimeInput] = useState("");
+  const [departureTimeError, setDepartureTimeError] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
 
   // Suggest people already in the directory while the name is typed.
@@ -113,10 +116,21 @@ export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, chi
   }
 
   async function changeStatus(action: "close" | "reopen") {
+    if (action === "close") {
+      const parsed = closeTripSchema.safeParse({ departure_time: departureTimeInput });
+      if (!parsed.success) {
+        setDepartureTimeError(parsed.error.issues[0]?.message ?? "Enter the departure time");
+        return;
+      }
+      setDepartureTimeError("");
+    }
     if (action === "close" && !window.confirm("Close this list? It can no longer be changed, and it reprints exactly as it is now.")) return;
     setMessage(null);
     setBusy(true);
-    const error = await send(`/api/lists/${tripId}/status`, { method: "POST", body: JSON.stringify({ action, reason }) });
+    const error = await send(`/api/lists/${tripId}/status`, {
+      method: "POST",
+      body: JSON.stringify({ action, reason, departure_time: departureTimeInput }),
+    });
     setBusy(false);
     if (error) return setMessage({ tone: "error", text: error });
     setReason("");
@@ -124,7 +138,7 @@ export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, chi
     router.refresh();
   }
 
-  const paid = passengers.reduce((s, p) => s + p.paid_cents, 0);
+  const paid = passengers.reduce((s, p) => s + BigInt(p.paid_cents), 0n);
   const typeFull = v.is_child && childrenFull;
 
   const table = (rows: ListPassenger[], title: string, limit?: number) => (
@@ -158,6 +172,7 @@ export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, chi
     <div className="flex flex-col gap-5">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <p className="font-semibold">Adults {adults.length} · Children {children.length} of {childLimit} · Paid {formatRand(paid)}</p>
+      {closed && departureTime && <p className="font-semibold">Departure time {departureTime.slice(0, 5)}</p>}
 
       {!closed && (
         <Card>
@@ -216,6 +231,20 @@ export function ListEditor({ tripId, closed, hasDriver, isAdmin, passengers, chi
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <LinkButton variant="secondary" href={`/print/trip/${tripId}`}>Print preview</LinkButton>
+        {!closed && (
+          <Field
+            label="Time of departure"
+            name="departure_time"
+            type="time"
+            value={departureTimeInput}
+            onChange={(e) => {
+              setDepartureTimeInput(e.target.value);
+              setDepartureTimeError("");
+            }}
+            error={departureTimeError}
+            hint="Enter the actual departure time before closing."
+          />
+        )}
         {!closed && <Button type="button" disabled={busy || !hasDriver} onClick={() => changeStatus("close")}>Close list</Button>}
       </div>
       {!closed && !hasDriver && <p className="-mt-2 text-sm text-gray-700">Set the driver above to close this list.</p>}

@@ -122,11 +122,13 @@
   font-weight: 700;
   line-height: 6.4mm;
 }
-.qb-date {
+.qb-meta {
   position: absolute;
   right: 3mm;
   top: 1.6mm;
   font-size: 9pt;
+  display: flex;
+  gap: 2mm;
 }
 .qb-contact {
   text-align: center;

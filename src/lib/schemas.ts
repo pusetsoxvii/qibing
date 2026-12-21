@@ -131,9 +131,11 @@ export type SetDriver = z.input<typeof setDriverSchema>;
 export const randSchema = z
   .string()
   .trim()
-  .regex(/^\d{1,4}([.,]\d{1,2})?$/, "Enter an amount like 350 or 350.50")
-  .transform((v) => Math.round(Number(v.replace(",", ".")) * 100))
-  .refine((c) => c <= 500000, "At most R5 000");
+  .regex(/^\d+([.,]\d{1,2})?$/, "Enter an amount like 350 or 350.50")
+  .transform((v) => {
+    const [whole, fraction = ""] = v.replace(",", ".").split(".");
+    return (BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))).toString();
+  });
 
 /** One passenger on a list. `id` is made on the phone so a retried save never adds the person twice. */
 export const tripPassengerSchema = z.object({
@@ -149,6 +151,9 @@ export const tripPassengerSchema = z.object({
 export type TripPassengerInput = z.input<typeof tripPassengerSchema>;
 
 export const reopenSchema = z.object({ reason: text(5, 300, "Give a reason of at least 5 characters") });
+export const closeTripSchema = z.object({
+  departure_time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Enter the departure time"),
+});
 
 export function newSecretSchema(role: "admin" | "marshal") {
   return z
